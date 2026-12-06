@@ -1,0 +1,22 @@
+name: cc-conccure-lab-conccure-15
+services:
+  conccure:
+    build: ./backend
+    container_name: cc-conccure-lab-conccure-15
+    ports: ["14214:14200"]
+    volumes:
+      - conccure_sqlite:/data
+      - ./frontend:/app/frontend:ro
+    environment:
+      CONCCURE_DATA: /data
+      CONCCURE_PORT: "14200"
+      PYTHONPATH: /app/backend
+      LAB_FRONTEND: /app/frontend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:14200/login', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+volumes:
+  conccure_sqlite:

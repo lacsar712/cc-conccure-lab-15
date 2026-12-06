@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>混凝土试块养护台 · 抗压破型</title>
+  <link rel="stylesheet" href="/static/css/conccure.css" />
+</head>
+<body>
+  <div class="page-main">
+
+    <header>
+      <h1>抗压破型</h1>
+      <p class="muted">试块浇筑 → 拆模编号 → 标养入池 → 同条件养护 → 抗压破型 → 强度评定 → 龄期台账 → 报告签发</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+    <section class="card">
+      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div id="data-table"></div>
+    </section>
+    <section class="card">
+      <h2>本工序写入</h2>
+      <form id="action-form" class="grid-form" data-write-only>
+        <label>break_no<input name="break_no" type="text" required /></label>
+        <label>field_no<input name="field_no" type="text" required /></label>
+        <label>kn<input name="kn" type="number" required /></label>
+        <label>status<input name="status" type="text" required /></label>
+        <label>note<input name="note" type="text" /></label>
+        <button type="submit" data-write-only>提交写入</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>工序汇总</h2>
+      <pre id="summary-box" class="mono"></pre>
+    </section>
+    <section class="card">
+      <h2>联读</h2>
+      <div class="row">
+        <label>引用键<input id="cross-ref" placeholder="批号/引用" /></label>
+        <button type="button" id="btn-cross">联读</button>
+      </div>
+      <pre id="cross-out" class="mono"></pre>
+      <div id="readiness-box" class="muted" style="margin-top:10px"></div>
+    </section>
+    <section class="card">
+      <h2>阻断队列（只读）</h2>
+      <div id="triage-hint" class="muted">加载中…</div>
+    </section>
+  </div>
+  <aside class="drawer"><span class="brand">试块养护台</span><a href="/casts.html">试块浇筑</a><a href="/demolds.html">拆模编号</a><a href="/pools.html">标养入池</a><a href="/fields.html">同条件养护</a><a href="/breaks.html" class="active">抗压破型</a><a href="/grades.html">强度评定</a><a href="/ages.html">龄期台账</a><a href="/reports.html">报告签发</a><button type="button" id="btn-logout">退出登录</button></aside>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/breaks.js"></script>
+</body>
+</html>
