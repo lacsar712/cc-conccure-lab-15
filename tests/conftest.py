@@ -1,0 +1,8 @@
+# -*- coding: utf-8 -*-
+"""pytest 全局引导：把 backend 加入 sys.path，使测试可直接 import db / services / seed。"""
+import sys
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))

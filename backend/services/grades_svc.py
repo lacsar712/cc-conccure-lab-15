@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import roster_svc
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -100,6 +101,44 @@ def page_bundle() -> dict[str, Any]:
         "note": "强度评定写口只服务本工序；下游可读须走 cure_gate 联读。",
         "key_field": "grade_no",
     }
+
+
+def issuance_light(*, report_no: str | None = None, freeze_key: str | None = None,
+                   ref: str | None = None) -> dict[str, Any]:
+    """强度评定源页的出证灯（防假绿）。
+
+    只认 formal 轨齐套名册快照（frozen/issued 才绿）；残影子包、空名册、
+    只挂签发键的半修一律 red。返回的 grades 为名册快照集合中的冻结评定行。
+    """
+    scope = roster_svc.resolve_scope(ref or "", report_no, freeze_key)
+    st = roster_svc.seal_state(report_no=scope.get("report_no"),
+                               freeze_key=scope.get("freeze_key"))
+    green = bool(st.get("ready"))
+    grades = roster_svc.section_rows(
+        "grades", report_no=scope.get("report_no"), freeze_key=scope.get("freeze_key")
+    )
+    return {
+        "module": "grades_svc",
+        "page": "强度评定",
+        "light": "green" if green else "red",
+        "code": st.get("code"),
+        "reason": st.get("reason"),
+        "state": st.get("state"),
+        "seal_lit": bool(st.get("lit")),
+        "roster_ready": bool(st.get("ready")),
+        "snapshot_id": st.get("snapshot_id"),
+        "grades": grades,
+        "checked_at": now_iso(),
+    }
+
+
+def roster_grade_rows(*, report_no: str | None = None, freeze_key: str | None = None,
+                      ref: str | None = None) -> list[dict[str, Any]]:
+    """出证口径的强度评定行：读名册快照，不读活表。"""
+    scope = roster_svc.resolve_scope(ref or "", report_no, freeze_key)
+    return roster_svc.section_rows(
+        "grades", report_no=scope.get("report_no"), freeze_key=scope.get("freeze_key")
+    )
 
 
 def conccure_check_01() -> str:

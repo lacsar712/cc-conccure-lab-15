@@ -15,8 +15,25 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card" id="age-roster-card">
+      <div class="card-head">
+        <h2>名册龄期读口 · 冻结快照集合</h2>
+        <span id="age-lamp" class="lamp off">龄期灯不亮 · 读名册为空</span>
+      </div>
+      <p class="muted">出证口径下龄期台账<b>只读报告签发页冻结的名册快照</b>：快照未落 / 名册残缺时此处为空并亮红灯；活龄期表事后修改（如 28→99 天）不进已冻结名册，不得用活表冒充。</p>
+      <div class="roster-console">
+        <label>报告号<input id="age-report-no" type="text" placeholder="如 REPO-AL-1" /></label>
+        <label>或引用键<input id="age-ref" type="text" placeholder="报告号 / 龄期号 AGE-…" /></label>
+        <button type="button" id="btn-age-light">读名册龄期</button>
+      </div>
+      <p id="age-light-text" class="roster-state-line muted">输入报告号后读取名册；无快照时显式为空。</p>
+      <h3>名册中的龄期行（冻结集合）</h3>
+      <div id="age-roster-table"></div>
+    </section>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>在仓数据（龄期活表）</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
     <section class="card">

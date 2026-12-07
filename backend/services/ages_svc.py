@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import roster_svc
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -99,6 +100,36 @@ def page_bundle() -> dict[str, Any]:
         "summary": summarize(),
         "note": "龄期台账写口只服务本工序；下游可读须走 cure_gate 联读。",
         "key_field": "age_no",
+    }
+
+
+def roster_age_view(*, report_no: str | None = None, freeze_key: str | None = None,
+                    ref: str | None = None) -> dict[str, Any]:
+    """龄期台账的出证口径读口：龄期只认名册快照集合。
+
+    名册未落/残缺时 ages=[] 且 roster_missing=True（“龄期读名册空”），
+    绝不回退读 age_ledger 活表凑数，杜绝假绿。
+    """
+    scope = roster_svc.resolve_scope(ref or "", report_no, freeze_key)
+    st = roster_svc.seal_state(report_no=scope.get("report_no"),
+                               freeze_key=scope.get("freeze_key"))
+    ages = roster_svc.section_rows(
+        "ages", report_no=scope.get("report_no"), freeze_key=scope.get("freeze_key")
+    )
+    missing = not bool(st.get("ready") or st.get("lit"))
+    return {
+        "module": "ages_svc",
+        "page": "龄期台账",
+        "light": "red" if missing else "green",
+        "roster_missing": missing,
+        "code": st.get("code"),
+        "reason": st.get("reason"),
+        "state": st.get("state"),
+        "seal_lit": bool(st.get("lit")),
+        "roster_ready": bool(st.get("ready")),
+        "snapshot_id": st.get("snapshot_id"),
+        "ages": ages,
+        "checked_at": now_iso(),
     }
 
 

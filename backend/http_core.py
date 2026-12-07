@@ -129,6 +129,137 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ===== conccure-15 评定名册快照 / 签发键 / 四模块灯态 =====
+    from services import roster_svc
+    from services import reports_svc as _reports_svc
+    from services import grades_svc as _grades_svc
+    from services import ages_svc as _ages_svc
+
+    def _roster_error_resp(e: Exception):
+        if isinstance(e, roster_svc.RosterIncompleteError):
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 409) + (None, None, None)
+        if isinstance(e, roster_svc.RosterMissingError):
+            return json_bytes({"error": str(e), "code": e.code}, 409) + (None, None, None)
+        if isinstance(e, roster_svc.RosterError):
+            return json_bytes({"error": str(e), "code": getattr(e, "code", "ROSTER_ERROR")}, 400) + (None, None, None)
+        return json_bytes({"error": str(e)}, 400) + (None, None, None)
+
+    if method == "POST" and path == "/api/roster/freeze":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            snap = roster_svc.freeze_roster(body or {}, u["username"])
+        except Exception as e:  # noqa: BLE001 — 统一映射为 JSON 错误
+            return _roster_error_resp(e)
+        return json_bytes({"ok": True, "snapshot": snap, "seal_ready": bool(snap.get("complete"))}) + (None, None, None)
+
+    if method == "POST" and path == "/api/roster/promote":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            snap = roster_svc.promote_shadow(
+                snapshot_id=(body or {}).get("snapshot_id"),
+                freeze_key=(body or {}).get("freeze_key"),
+                actor=u["username"],
+            )
+        except Exception as e:  # noqa: BLE001
+            return _roster_error_resp(e)
+        return json_bytes({"ok": True, "snapshot": snap}) + (None, None, None)
+
+    if method == "POST" and path == "/api/reports/issue":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            out = _reports_svc.issue_report(body or {}, u["username"])
+        except Exception as e:  # noqa: BLE001
+            return _roster_error_resp(e)
+        return json_bytes({"ok": True, **out}) + (None, None, None)
+
+    if method == "GET" and path == "/api/roster/seal-state":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        q = req.query
+        return json_bytes(roster_svc.seal_state(
+            report_no=q.get("report_no") or None,
+            report_id=int(q["report_id"]) if q.get("report_id") else None,
+            freeze_key=q.get("freeze_key") or None,
+        )) + (None, None, None)
+
+    if method == "GET" and path == "/api/roster/appendix":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        q = req.query
+        return json_bytes(roster_svc.roster_appendix(
+            report_no=q.get("report_no") or None,
+            age_no=q.get("age_no") or None,
+            freeze_key=q.get("freeze_key") or None,
+            track=q.get("track") or roster_svc.TRACK_FORMAL,
+        )) + (None, None, None)
+
+    if method == "GET" and path == "/api/roster/snapshots":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        q = req.query
+        return json_bytes({"items": roster_svc.list_snapshots(
+            limit=int(q.get("limit") or 200), track=q.get("track") or None)}) + (None, None, None)
+
+    if method == "GET" and path == "/api/roster/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(roster_svc.reconcile()) + (None, None, None)
+
+    if method == "GET" and path == "/api/gate/roster":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.roster_gate(req.query.get("ref") or "")) + (None, None, None)
+
+    if method == "GET" and path == "/api/reports/roster-board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(_reports_svc.roster_board()) + (None, None, None)
+
+    if method == "GET" and path == "/api/grades/issuance-light":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        q = req.query
+        return json_bytes(_grades_svc.issuance_light(
+            report_no=q.get("report_no") or None,
+            freeze_key=q.get("freeze_key") or None,
+            ref=q.get("ref") or None,
+        )) + (None, None, None)
+
+    if method == "GET" and path == "/api/ages/roster-view":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        q = req.query
+        return json_bytes(_ages_svc.roster_age_view(
+            report_no=q.get("report_no") or None,
+            freeze_key=q.get("freeze_key") or None,
+            ref=q.get("ref") or None,
+        )) + (None, None, None)
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"

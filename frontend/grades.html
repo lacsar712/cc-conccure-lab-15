@@ -15,8 +15,25 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card" id="grade-roster-card">
+      <div class="card-head">
+        <h2>出证灯 · 名册冻结口径（强度评定源页）</h2>
+        <span id="grade-lamp" class="lamp off">评定灯不亮 · 缺名册快照</span>
+      </div>
+      <p class="muted">本页活表可继续录入/修改，但<b>出证灯只认报告签发页冻住的整本名册快照</b>：快照未落、名册残缺、只挂签发键的半修，一律红灯；灯下表只列名册快照中的冻结评定行，无齐套名册时显式为空，绝不回退活表。</p>
+      <div class="roster-console">
+        <label>报告号<input id="grade-report-no" type="text" placeholder="如 REPO-AL-1" /></label>
+        <label>或引用键<input id="grade-ref" type="text" placeholder="报告号 / 龄期号 / 快照键" /></label>
+        <button type="button" id="btn-grade-light">查名册出证灯</button>
+      </div>
+      <p id="grade-light-text" class="roster-state-line muted">输入报告号后查询；未查询时灯为默认不亮。</p>
+      <h3>名册中的强度评定行（冻结集合）</h3>
+      <div id="grade-roster-table"></div>
+    </section>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>在仓数据（强度评定活表）</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
     <section class="card">

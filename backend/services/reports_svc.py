@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import roster_svc
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -32,6 +33,14 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
         raise ValueError("doc_code不能为空")
     if data.get("status") in (None, ""):
         raise ValueError("status不能为空")
+    if str(data.get("status")) == roster_svc.ISSUED_STATUS:
+        # 反走私：通用写入口不得直接落“已签发”。正式出证只能走
+        # issue_report（/api/reports/issue），在同一事务内写只读名册快照并挂签发键；
+        # 缺快照/残册由该写口整笔回滚。
+        raise ValueError(
+            "禁止通过通用写入口直接置为已签发：请先以草稿建档，再用报告签发页"
+            "“冻结正式名册 → 正式签发挂键”（/api/reports/issue）完成出证"
+        )
 
     data["created_at"] = now_iso()
     data["updated_at"] = now_iso()
@@ -61,6 +70,10 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if status == roster_svc.ISSUED_STATUS:
+        # 正式出证必须走名册同事务写口：缺快照/残册整笔回滚，状态口不得偷出证。
+        issued = issue_report({"report_id": item_id}, actor)
+        return issued["report"]
     with connect() as conn:
         conn.execute(
             "UPDATE report_issue SET status=?, updated_at=? WHERE id=?",
@@ -99,6 +112,82 @@ def page_bundle() -> dict[str, Any]:
         "summary": summarize(),
         "note": "报告签发写口只服务本工序；下游可读须走 cure_gate 联读。",
         "key_field": "report_no",
+    }
+
+
+def issue_report(payload: dict[str, Any], actor: str) -> dict[str, Any]:
+    """报告签发写口（甲路径）：委托 roster_svc 在单事务内写只读名册并挂签发键。
+
+    缺快照/残册时抛 roster_svc.RosterError（ValueError 子类），事务整笔回滚。
+    """
+    data = dict(payload or {})
+    return roster_svc.issue_certificate(
+        report_id=data.get("report_id") or data.get("id"),
+        report_no=data.get("report_no") or None,
+        actor=actor or "system",
+        freeze_key=data.get("freeze_key") or None,
+    )
+
+
+def issuance_detail(item_id: int) -> dict[str, Any]:
+    """签发详情：报告行 + 名册附页（缺快照时 roster=None 且 roster_missing=True）+ 签发键。"""
+    item = get_item(item_id)
+    if not item:
+        raise ValueError("记录不存在")
+    appx = roster_svc.roster_appendix(report_no=item["report_no"])
+    with connect() as conn:
+        b = conn.execute(
+            "SELECT * FROM roster_issue_binding WHERE report_id=?", (item_id,)
+        ).fetchone()
+        binding = dict(b) if b else None
+    seal = roster_svc.seal_state(report_id=item_id)
+    return {
+        **item,
+        "roster_missing": not (appx["exists"] and appx["complete"]),
+        "roster": appx if appx["exists"] else None,
+        "seal_state": seal,
+        "binding": binding,
+    }
+
+
+def roster_board() -> dict[str, Any]:
+    """签发列表口径板：每行带名册态与签章灯；灯只认真正式齐套快照+有效绑定。"""
+    rows = list_items(500)
+    items: list[dict[str, Any]] = []
+    counts = {"issued": 0, "frozen": 0, "incomplete": 0, "broken_binding": 0, "missing": 0}
+    for r in rows:
+        st = roster_svc.seal_state(report_id=r["id"])
+        if st.get("lit"):
+            state = "issued"
+            counts["issued"] += 1
+        elif st.get("ready"):
+            state = "frozen"
+            counts["frozen"] += 1
+        elif st.get("state") == "incomplete":
+            state = "incomplete"
+            counts["incomplete"] += 1
+        elif st.get("state") == "broken_binding":
+            state = "broken_binding"
+            counts["broken_binding"] += 1
+        else:
+            state = "missing"
+            counts["missing"] += 1
+        items.append({
+            **r,
+            "roster_state": state,
+            "seal_lit": bool(st.get("lit")),
+            "roster_code": st.get("code"),
+            "snapshot_id": st.get("snapshot_id"),
+        })
+    return {
+        "title": "报告签发·名册口径板",
+        "total": len(rows),
+        "issued_count": counts["issued"],
+        "frozen_count": counts["frozen"],
+        "missing_count": counts["missing"] + counts["incomplete"] + counts["broken_binding"],
+        "by_state": counts,
+        "items": items,
+        "note": "签发列表与名册附页、评定源页同缺同红；缺名册快照不得出证。",
     }
 
 

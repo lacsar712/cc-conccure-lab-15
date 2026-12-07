@@ -18,7 +18,7 @@ def rule_casts_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'cast_batch',
         "status": status,
         "default_status": '草稿',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_casts_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -42,7 +42,7 @@ def rule_demolds_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'demold_mark',
         "status": status,
         "default_status": '试拆',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_demolds_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -66,7 +66,7 @@ def rule_pools_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'std_pool',
         "status": status,
         "default_status": '待入',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_pools_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -90,7 +90,7 @@ def rule_fields_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'field_cure',
         "status": status,
         "default_status": '未齐',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_fields_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -114,7 +114,7 @@ def rule_breaks_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'break_test',
         "status": status,
         "default_status": '未记',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_breaks_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -138,7 +138,7 @@ def rule_grades_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'strength_grade',
         "status": status,
         "default_status": '未评',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_grades_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -162,7 +162,7 @@ def rule_ages_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'age_ledger',
         "status": status,
         "default_status": '待记',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_ages_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -186,7 +186,7 @@ def rule_reports_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'report_issue',
         "status": status,
         "default_status": '草稿',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"本工序当前态={status}；主链={CHAIN}",
     }
 
 def rule_reports_blockers(row: dict[str, Any] | None = None) -> list[str]:

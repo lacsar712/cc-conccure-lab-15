@@ -15,8 +15,38 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card" id="roster-console-card">
+      <div class="card-head">
+        <h2>名册冻结与签章（出证口径）</h2>
+        <span id="seal-lamp" class="lamp off">签章未亮 · 缺名册快照</span>
+      </div>
+      <p class="muted">出证前必须冻住一份<b>整本名册快照</b>（七段主链一次成册）。快照未落 / 名册残缺，签章不亮、签发整笔回滚；冻结后活表可继续改，但不进快照。</p>
+      <div class="roster-console">
+        <label>报告号 <input id="roster-report-no" type="text" placeholder="如 REPO-AL-1" /></label>
+        <span class="roster-write-actions" data-write-only>
+          <button type="button" id="btn-freeze-formal">① 冻结正式名册（甲）</button>
+          <button type="button" id="btn-freeze-shadow" class="ghost">冻结影子名册（乙）</button>
+          <button type="button" id="btn-promote" class="ghost">升正影子名册</button>
+          <button type="button" id="btn-issue">② 正式签发挂键</button>
+        </span>
+        <button type="button" id="btn-roster-state" class="ghost">刷新灯态/附页</button>
+        <button type="button" id="btn-reconcile" class="ghost">账实对账</button>
+      </div>
+      <p id="roster-state-text" class="roster-state-line muted">尚未查询名册灯态。</p>
+      <h3>名册附页（只读快照集合）</h3>
+      <pre id="roster-appendix" class="mono roster-appendix">点击“刷新灯态/附页”读取名册快照；无快照时此处显式为空。</pre>
+      <h3>账实对账</h3>
+      <pre id="reconcile-out" class="mono roster-appendix">点击“账实对账”联查旁路账册 ↔ 名册包 ↔ 签发键 ↔ 活表漂移。</pre>
+    </section>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>签发列表 · 名册同口径</h2><button type="button" id="btn-refresh-board">刷新名册板</button></div>
+      <div id="roster-board-table"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>在仓数据（report_issue 活表）</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
     <section class="card">
@@ -25,7 +55,7 @@
         <label>report_no<input name="report_no" type="text" required /></label>
         <label>age_no<input name="age_no" type="text" required /></label>
         <label>doc_code<input name="doc_code" type="text" required /></label>
-        <label>status<input name="status" type="text" required /></label>
+        <label>status<input name="status" type="text" required placeholder="草稿；已签发请用上方签发按钮" /></label>
         <label>note<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>
